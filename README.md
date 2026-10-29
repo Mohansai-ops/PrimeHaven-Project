@@ -10,9 +10,12 @@ Install Java 21, Maven, MySQL 8 and Node.js LTS. Create these databases:
 CREATE DATABASE primehaven_property;
 CREATE DATABASE primehaven_visit;
 CREATE DATABASE primehaven_inquiry;
+CREATE DATABASE primehaven_auth;
 ```
 
-Set the optional environment variables `PRIMEHAVEN_DB_USER` and `PRIMEHAVEN_DB_PASSWORD` if your MySQL credentials are not `root` / empty.
+Set `PRIMEHAVEN_DB_USER` and `PRIMEHAVEN_DB_PASSWORD` for MySQL. Set `PRIMEHAVEN_ADMIN_PASSWORD` to the initial admin password and `PRIMEHAVEN_JWT_SECRET` to a random secret of at least 32 characters. Keep these values outside source control. The admin account is `admin@primehaven.com`; new registrations are always customer accounts.
+
+Gateway accounts are stored in the `primehaven_auth` MySQL database with BCrypt password hashes. Property browsing is public; creating inquiries and visits requires a signed-in account; property management and inquiry/visit administration require the admin role. Services also validate tokens when called directly, not just through the gateway.
 
 ## Run order
 
@@ -23,4 +26,5 @@ Set the optional environment variables `PRIMEHAVEN_DB_USER` and `PRIMEHAVEN_DB_P
 5. Start `api-gateway` (8080).
 6. From `frontend`, run `npm install` once, then `npm run dev`.
 
-The frontend calls only the gateway at `http://localhost:8080`. See `docs/NEXT-STEPS.md` for the JWT/authentication milestone.
+The frontend calls the gateway at `http://localhost:8080`. Register a customer account in the app, or sign in with the configured admin account.
+"# prime-haven--full-project" 

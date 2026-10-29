@@ -12,6 +12,13 @@ $env:PATH = "$mavenBin;$env:PATH"
 # Keep database credentials out of source control. The value is inherited only
 # by the Java processes started from this script and is never written to disk.
 if ([string]::IsNullOrWhiteSpace($env:PRIMEHAVEN_DB_PASSWORD)) {
+    $userDbPassword = [Environment]::GetEnvironmentVariable('PRIMEHAVEN_DB_PASSWORD', 'User')
+    if (-not [string]::IsNullOrWhiteSpace($userDbPassword)) {
+        $env:PRIMEHAVEN_DB_PASSWORD = $userDbPassword
+    }
+}
+
+if ([string]::IsNullOrWhiteSpace($env:PRIMEHAVEN_DB_PASSWORD)) {
     $securePassword = Read-Host 'Enter MySQL password (press Enter if none)' -AsSecureString
     $passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
     try {
@@ -19,6 +26,19 @@ if ([string]::IsNullOrWhiteSpace($env:PRIMEHAVEN_DB_PASSWORD)) {
     }
     finally {
         [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPointer)
+    }
+}
+
+foreach ($name in @('PRIMEHAVEN_ADMIN_PASSWORD', 'PRIMEHAVEN_JWT_SECRET')) {
+    if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+        $userValue = [Environment]::GetEnvironmentVariable($name, 'User')
+        if (-not [string]::IsNullOrWhiteSpace($userValue)) {
+            Set-Item -Path "Env:$name" -Value $userValue
+        }
+    }
+
+    if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+        throw "$name is required. Set it in your user environment before starting PrimeHaven."
     }
 }
 
@@ -54,6 +74,11 @@ function Wait-Url {
             }
         }
         catch {
+            $statusCode = [int]$_.Exception.Response.StatusCode
+            if ($statusCode -ge 200 -and $statusCode -lt 500) {
+                return $true
+            }
+
             Start-Sleep -Seconds 2
             continue
         }
@@ -78,9 +103,9 @@ Pop-Location
 
 $startupPlan = @(
     @{ Name = 'Eureka'; Jar = Join-Path $backendRoot 'eureka-server\target\eureka-server-0.0.1-SNAPSHOT.jar'; Url = 'http://localhost:8761' },
-    @{ Name = 'Property'; Jar = Join-Path $backendRoot 'property-service\target\property-service-0.0.1-SNAPSHOT.jar'; Url = 'http://localhost:8081/actuator/health' },
-    @{ Name = 'Visit'; Jar = Join-Path $backendRoot 'visit-service\target\visit-service-0.0.1-SNAPSHOT.jar'; Url = 'http://localhost:8082/actuator/health' },
-    @{ Name = 'Inquiry'; Jar = Join-Path $backendRoot 'inquiry-service\target\inquiry-service-0.0.1-SNAPSHOT.jar'; Url = 'http://localhost:8083/actuator/health' },
+    @{ Name = 'Property'; Jar = Join-Path $backendRoot 'property-service\target\property-service-0.0.1-SNAPSHOT.jar'; Url = 'http://localhost:8081/api/properties' },
+    @{ Name = 'Visit'; Jar = Join-Path $backendRoot 'visit-service\target\visit-service-0.0.1-SNAPSHOT.jar'; Url = 'http://localhost:8082/api/visits' },
+    @{ Name = 'Inquiry'; Jar = Join-Path $backendRoot 'inquiry-service\target\inquiry-service-0.0.1-SNAPSHOT.jar'; Url = 'http://localhost:8083/api/inquiries' },
     @{ Name = 'Gateway'; Jar = Join-Path $backendRoot 'api-gateway\target\api-gateway-0.0.1-SNAPSHOT.jar'; Url = 'http://localhost:8080/api/properties' }
 )
 

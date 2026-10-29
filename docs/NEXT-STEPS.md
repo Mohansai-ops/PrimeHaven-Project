@@ -1,23 +1,18 @@
-# Next steps: authentication and production readiness
+# Next steps: production readiness
 
-This starter deliberately runs without authentication so you can verify every service first. Add an `auth-service` on port 8084 next.
+JWT registration, login, and role-based API access are implemented. Accounts live in the `primehaven_auth` database; passwords are BCrypt-hashed, and the admin account is initialized from `PRIMEHAVEN_ADMIN_PASSWORD`. All services validate the same signed JWT secret.
 
-## Auth service API
+Before production:
 
-```
-POST /api/auth/register  { name, email, password, role }
-POST /api/auth/login     { email, password }
-```
+- Replace `ddl-auto: update` with versioned Flyway migrations.
+- Use a managed secrets store and rotate database credentials and the JWT signing key.
+- Use short-lived access tokens with a refresh/revocation strategy.
+- Add rate limits and abuse protection to registration and login.
+- Add integration tests for MySQL and service-to-service calls.
 
-Store users in a separate `primehaven_auth.users` table. Hash passwords with Spring Security's `BCryptPasswordEncoder`; never store plain passwords. Login returns a signed JWT with `sub` (user id) and `role` claims.
+## Sample property
 
-Then add a JWT filter at the API Gateway. It should allow unauthenticated property browsing and reject protected write requests without `Authorization: Bearer <token>`. Services should receive the user id and role as trusted headers added by the gateway, or validate the same JWT independently.
-
-Before production, replace `ddl-auto: update` with Flyway migration scripts, move every password/JWT signing key to environment variables or a secrets manager, add request error handling, and test database access with Testcontainers.
-
-## Sample records
-
-Use this after starting the gateway:
+Create or update a property through the gateway using an admin JWT:
 
 ```json
 POST http://localhost:8080/api/properties

@@ -3,16 +3,16 @@ server:
 spring:
   application:
     name: api-gateway
+  datasource:
+    url: ${PRIMEHAVEN_AUTH_DB_URL:jdbc:mysql://localhost:3306/primehaven_auth?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:${PRIMEHAVEN_DB_USER:root}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${PRIMEHAVEN_DB_PASSWORD:}}
+  jpa:
+    database-platform: ${SPRING_JPA_DATABASE_PLATFORM:org.hibernate.dialect.MySQLDialect}
+    hibernate:
+      ddl-auto: update
   cloud:
     gateway:
-      globalcors:
-        cors-configurations:
-          '[/**]':
-            allowedOrigins:
-              - 'http://localhost:5173'
-              - 'http://localhost:5174'
-            allowedMethods: '*'
-            allowedHeaders: '*'
       routes:
         - id: properties
           uri: lb://property-service
@@ -21,8 +21,9 @@ spring:
           uri: lb://visit-service
           predicates: [ Path=/api/visits/** ]
         - id: inquiries
-          uri: lb://inquiry-service
+          uri: lb://primehaven-inquiry-service
           predicates: [ Path=/api/inquiries/** ]
+
 eureka:
   instance:
     hostname: localhost
@@ -31,3 +32,11 @@ eureka:
   client:
     service-url:
       defaultZone: http://127.0.0.1:8761/eureka/
+
+jwt:
+  secret: ${PRIMEHAVEN_JWT_SECRET}
+  expiration-ms: 3600000
+
+primehaven:
+  admin:
+    password: ${PRIMEHAVEN_ADMIN_PASSWORD}
