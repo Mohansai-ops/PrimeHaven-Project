@@ -23,6 +23,8 @@ Thumbs.db
 
 # Logs
 *.log
+*.err
+backend/*/bin/
 
 # Environment files
 .env
